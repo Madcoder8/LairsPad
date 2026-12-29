@@ -1,0 +1,8 @@
+# Publisher's rulebooks and map sheets: keep out of the public repo
+*.pdf
+
+# OS / editor clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/

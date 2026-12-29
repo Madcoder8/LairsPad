@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5a3e36">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lairs Pad">
+<title>Lairs Map Pad</title>
+<style>
+:root{
+  --bg:#e9dcc0; --paper:#fbf5e6; --ink:#5a3e36; --ink2:#8a6a55; --line:#cdb58f;
+  --accent:#2563c9; --accentBg:#e3ecfb; --tok:#d1452f;
+  --zoom:150px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:4px;padding:4px 6px;padding-top:max(4px,env(safe-area-inset-top));
+  background:var(--ink);color:var(--paper);flex:0 0 auto}
+header .icon{background:transparent;border:0;font-size:22px;min-width:42px;height:42px;border-radius:8px;color:var(--paper)}
+header .icon:active{background:rgba(255,255,255,.15)}
+#title{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:none;border:0;text-align:left;padding:0 4px;color:var(--paper)}
+#levelTabs{display:flex;gap:3px}
+#levelTabs button{border:1px solid rgba(255,255,255,.4);background:transparent;color:var(--paper);
+  border-radius:7px;padding:4px 8px;font-size:13px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#levelTabs button.on{background:var(--paper);color:var(--ink);font-weight:700}
+
+/* ---------- layout ---------- */
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+#mapWrap{flex:1;min-height:0;padding:4px 6px;display:flex}
+#map{width:100%;height:100%;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#panel{flex:0 0 auto;background:var(--paper);border-top:2px solid var(--line);
+  padding:4px 10px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.phead{display:flex;align-items:center;gap:8px;height:34px}
+#selName{font-weight:800;font-size:20px;font-family:Georgia,serif}
+#selStatus{flex:1;color:var(--ink2);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.small{border:1px solid var(--line);background:#fff;border-radius:8px;height:30px;padding:0 10px;font-size:13px}
+#panel.collapsed .pbody{display:none}
+.pbody{display:flex;flex-direction:column;gap:6px}
+.prow1{display:flex;gap:10px;align-items:stretch}
+#zoom{width:var(--zoom);height:var(--zoom);flex:0 0 var(--zoom);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#zoom .hz{fill:transparent;cursor:pointer}
+#zoom .hz:active{fill:rgba(37,99,201,.18)}
+.side{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0;justify-content:space-between}
+.toggle{border:2px solid var(--line);background:#fff;border-radius:10px;height:34px;font-weight:600;font-size:14px;padding:0 6px;
+  display:flex;align-items:center;justify-content:center;gap:6px}
+.toggle.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.toggle .dot{width:10px;height:10px;border-radius:50%;border:2px solid currentColor}
+.toggle.on .dot{background:currentColor}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper .lbl{font-size:12px;color:var(--ink2);flex:0 0 auto}
+.stepper button{width:36px;height:34px;border:2px solid var(--line);background:#fff;border-radius:10px;font-size:20px;line-height:1;padding:0}
+.stepper input{width:100%;min-width:0;height:34px;text-align:center;border:2px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:16px}
+.chips{display:flex;gap:5px;overflow-x:auto}
+.chips button{flex:0 0 auto;border:2px solid var(--line);background:#fff;border-radius:16px;padding:3px 7px;font-size:12.5px;display:flex;align-items:center;gap:5px}
+.chips button.on{border-color:var(--accent);background:var(--accentBg);font-weight:700}
+.chips svg{width:18px;height:10px}
+.feat{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.fbtn{flex:0 0 58px;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border:2px solid var(--line);border-radius:10px;background:#fff;font-size:10.5px;padding:2px;line-height:1.1}
+.fbtn svg{width:30px;height:30px}
+.fbtn.on{border-color:var(--accent);background:var(--accentBg);font-weight:700}
+.prow3{display:flex;gap:8px}
+.prow3 input{flex:1;min-width:0;height:42px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;font-size:16px}
+.primary{height:42px;border:0;border-radius:10px;background:var(--tok);color:#fff;font-weight:700;padding:0 14px;white-space:nowrap}
+.primary:disabled{background:#b9a58a;opacity:1}
+
+@media (max-height:720px){ :root{--zoom:128px} .toggle,.stepper button,.stepper input{height:29px} .fbtn{height:52px;flex-basis:54px} .prow3 input,.primary{height:38px} }
+@media (min-width:600px) and (orientation:portrait){ :root{--zoom:190px} .toggle,.stepper button,.stepper input{height:42px} }
+@media (min-width:760px) and (orientation:landscape){
+  main{flex-direction:row}
+  #panel{width:400px;flex:0 0 400px;border-top:0;border-left:2px solid var(--line);overflow:auto;box-shadow:-4px 0 14px rgba(0,0,0,.08)}
+  :root{--zoom:180px} .toggle,.stepper button,.stepper input{height:40px}
+  .feat{flex-wrap:wrap;overflow:visible}
+}
+
+/* ---------- overlay sheet ---------- */
+.sheet{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:10}
+.sheet[hidden]{display:none}
+.sheet-head{display:flex;align-items:center;background:var(--ink);padding:4px 6px;padding-top:max(4px,env(safe-area-inset-top))}
+.sheet-head nav{flex:1;display:flex;gap:2px;overflow-x:auto}
+.sheet-head nav button{background:transparent;border:0;color:var(--paper);padding:10px 10px;border-radius:8px;white-space:nowrap;font-weight:600}
+.sheet-head nav button.on{background:var(--paper);color:var(--ink)}
+.sheet-head .icon{background:transparent;border:0;font-size:22px;min-width:42px;height:42px;color:var(--paper)}
+#sheetBody{flex:1;overflow:auto;padding:12px;padding-bottom:calc(20px + env(safe-area-inset-bottom));max-width:720px;width:100%;margin:0 auto}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-family:Georgia,serif;font-size:18px}
+.card p{margin:6px 0}
+.muted{color:var(--ink2);font-size:13px}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0}
+.row label{flex:1}
+.row input[type=text],.row input[type=number],.row input:not([type]){border:2px solid var(--line);border-radius:8px;height:40px;padding:0 8px;background:#fff;min-width:0;font-size:16px}
+.num{width:76px;text-align:center}
+.grow{flex:1}
+.total{font-size:22px;font-weight:800;font-family:Georgia,serif}
+.btn{border:2px solid var(--line);background:#fff;border-radius:10px;height:40px;padding:0 12px;font-weight:600}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.danger{border-color:#c9837a;color:#a3261b}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.game{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.game:last-child{border-bottom:0}
+.game .info{flex:1;min-width:0}
+.game .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game.cur .nm::before{content:"● ";color:var(--tok)}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eadcc0}
+.chk:last-child{border-bottom:0}
+.chk input{width:22px;height:22px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--ink)}
+.chk b{display:block}
+.sub{margin-left:22px}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.legend div{display:flex;align-items:center;gap:8px;font-size:14px}
+.legend svg{width:34px;height:34px;flex:0 0 34px;background:#fff;border:1px solid var(--line);border-radius:6px}
+.help li{margin:4px 0}
+#toast{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:10px 14px;border-radius:10px;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:20;font-size:14px}
+#toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <button id="btnMenu" class="icon" aria-label="Menu">☰</button>
+  <button id="title" aria-label="Games"></button>
+  <div id="levelTabs"></div>
+  <button id="btnUndo" class="icon" aria-label="Undo">↶</button>
+  <button id="btnRedo" class="icon" aria-label="Redo">↷</button>
+</header>
+
+<main>
+  <section id="mapWrap"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></section>
+  <section id="panel">
+    <div class="phead">
+      <span id="selName">A1</span>
+      <span id="selStatus"></span>
+      <button id="btnClear" class="small">Clear</button>
+      <button id="btnCollapse" class="small" aria-label="Collapse editor">▾</button>
+    </div>
+    <div class="pbody">
+      <div class="prow1">
+        <svg id="zoom" viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="side">
+          <button id="tgKnown" class="toggle"><span class="dot"></span>Known</button>
+          <button id="tgGone" class="toggle"><span class="dot"></span><span id="goneLbl">Defeated</span></button>
+          <button id="tgScr" class="toggle"><span class="dot"></span>Scrounged</button>
+          <div class="stepper">
+            <span class="lbl">Target</span>
+            <button id="tMinus" aria-label="Target minus">−</button>
+            <input id="tVal" inputmode="numeric" placeholder="–" aria-label="Target value">
+            <button id="tPlus" aria-label="Target plus">+</button>
+          </div>
+        </div>
+      </div>
+      <div id="wallTypes" class="chips"></div>
+      <div id="features" class="feat"></div>
+      <div class="prow3">
+        <input id="lbl" placeholder="Note / initials (e.g. HB)" maxlength="10" autocomplete="off">
+        <button id="btnMove" class="primary">Move here</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-head">
+    <nav id="tabs">
+      <button data-tab="score">Score &amp; Notes</button>
+      <button data-tab="games">Games</button>
+      <button data-tab="setup">Setup</button>
+      <button data-tab="help">Help</button>
+    </nav>
+    <button id="sheetClose" class="icon" aria-label="Close">✕</button>
+  </div>
+  <div id="sheetBody"></div>
+</div>
+<div id="toast" hidden></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+(() => {
+'use strict';
+const LS = 'lairsPad.v1', LS_UI = 'lairsPad.ui';
+const LETTERS = 'ABCDEFGH';
+const ML = 34, MT = 30;                 // map label margins (cell = 100 units)
+const INK = '#5a3e36', FAINT = '#b59c78', X_INK = '#a3261b', TOK = '#d1452f', ACC = '#2563c9';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+
+/* ---------- content definitions ---------- */
+const FEAT = [
+  {id:'start',     label:'Start',     gone:null},
+  {id:'exit',      label:'Exit',      gone:null},
+  {id:'trap',      label:'Trap',      gone:'Disarmed', solid:true},
+  {id:'monster',   label:'Monster',   gone:'Defeated', solid:true},
+  {id:'chest',     label:'Chest',     gone:'Opened',   solid:true},
+  {id:'unk',       label:'Located ?', gone:'Cleared'},
+  {id:'boss',      label:'Boss',      gone:'Defeated', solid:true, mod:'bosses'},
+  {id:'challenge', label:'Challenge', gone:'Done',     solid:true, mod:'challenges'},
+  {id:'chasm',     label:'Chasm',     gone:null, mod:'terrain'},
+  {id:'flood',     label:'Flood',     gone:null, mod:'terrain'},
+  {id:'lava',      label:'Lava',      gone:null, mod:'terrain'},
+  {id:'mist',      label:'Mist',      gone:null, mod:'terrain'},
+  {id:'key',       label:'Key',       gone:'Taken', mod:'weird'},
+  {id:'ladderU',   label:'Ladder ↑',  gone:null, mod:'multi'},
+  {id:'ladderD',   label:'Ladder ↓',  gone:null, mod:'multi'},
+];
+const FMAP = Object.fromEntries(FEAT.map(f => [f.id, f]));
+const WALLS = [
+  {id:'w', label:'Wall'}, {id:'g', label:'Gate'}, {id:'p', label:'Portcullis'}, {id:'d', label:'Secret'},
+];
+const MODS = [
+  {id:'ap', group:'Adventurer’s Pack', label:'Scrounging', desc:'Adds the Scrounged mark to squares.'},
+  {id:'challenges', group:'Deeper Dungeons', label:'Challenges', desc:'Cauldron symbol.'},
+  {id:'terrain', group:'Deeper Dungeons', label:'Terrain', desc:'Chasm, Flood, Lava and Mist symbols.'},
+  {id:'weird', group:'Deeper Dungeons', label:'Weird Walls', desc:'Gate, Portcullis and Secret Door edges, plus the Key symbol.'},
+  {id:'bosses', group:'Deeper Dungeons', label:'Boss Monsters', desc:'Boss symbol.'},
+  {id:'multi', group:'Deeper Dungeons', label:'Multiplayer (two levels)', desc:'Two maps (levels) and Ladder symbols.'},
+];
+
+/* ---------- icons (local coords, ~ -22..22) ---------- */
+function T(s){ return `<text x="0" y="11" text-anchor="middle" font-size="32" font-weight="800" fill="${INK}" stroke="none" font-family="Georgia,serif">${s}</text>`; }
+function iconBody(id, filled){
+  const F = filled ? `fill="${INK}"` : '';
+  const P = filled ? `stroke="#fbf5e6"` : '';
+  switch(id){
+    case 'trap': return `<path ${F} d="M-20,-14 L20,-14 L0,20 Z"/>`;
+    case 'monster': return `<rect ${F} x="-16" y="-16" width="32" height="32"/>`;
+    case 'chest': return `<path ${F} d="M-18,16 V-1 A18,17 0 0 1 18,-1 V16 Z"/><path ${P} d="M-18,1 H18"/><rect ${P} x="-4" y="-2" width="8" height="9"/>`;
+    case 'boss': return `<rect ${F} x="-15" y="-9" width="30" height="26"/><path ${F} d="M-15,-13 V-23 L-7,-16 L0,-25 L7,-16 L15,-23 V-13 Z"/>`;
+    case 'challenge': return `<path d="M-21,-7 H21"/><path ${F} d="M-17,-7 C-19,13 -9,18 0,18 C9,18 19,13 17,-7 Z"/><path d="M-11,17 L-14,23 M11,17 L14,23"/><circle cx="-5" cy="-14" r="3"/><circle cx="5" cy="-20" r="2.5"/>`;
+    case 'start': return T('S');
+    case 'exit': return T('E');
+    case 'unk': return T('?');
+    case 'chasm': return `<ellipse rx="20" ry="12"/><path d="M-11,-3 L-4,3 L2,-3 L10,4"/>`;
+    case 'flood': return `<path d="M-20,-9 q5,-6 10,0 t10,0 t10,0 t10,0 M-20,1 q5,-6 10,0 t10,0 t10,0 t10,0 M-20,11 q5,-6 10,0 t10,0 t10,0 t10,0"/>`;
+    case 'lava': return `<path d="M-20,-2 l6.67,-10 l6.67,10 l6.67,-10 l6.67,10 l6.67,-10 l6.67,10 M-20,15 l6.67,-10 l6.67,10 l6.67,-10 l6.67,10 l6.67,-10 l6.67,10"/>`;
+    case 'mist': return `<path d="M-12,6 a8,8 0 0 1 1,-14 a11,11 0 0 1 20,-3 a8,8 0 0 1 6,17 Z"/><path d="M-20,13 H6 M-6,19 H18"/>`;
+    case 'key': return `<circle cx="-11" cy="0" r="8"/><path d="M-3,0 H20 M14,0 V8 M19,0 V6"/>`;
+    case 'ladderU': return `<path d="M-15,-20 V20 M1,-20 V20 M-15,-11 H1 M-15,-1 H1 M-15,9 H1 M-15,18 H1"/><path d="M13,12 V-14 M7,-8 L13,-14 L19,-8"/>`;
+    case 'ladderD': return `<path d="M-15,-20 V20 M1,-20 V20 M-15,-11 H1 M-15,-1 H1 M-15,9 H1 M-15,18 H1"/><path d="M13,-14 V12 M7,6 L13,12 L19,6"/>`;
+  }
+  return '';
+}
+const G_ATTR = `stroke="${INK}" stroke-width="3.5" fill="none" stroke-linejoin="round" stroke-linecap="round"`;
+const XMARK = `<path d="M-23,-23 L23,23 M23,-23 L-23,23" stroke="${X_INK}" stroke-width="4.5"/>`;
+function featureSVG(id, cx, cy, s, gone, located){
+  const f = FMAP[id]; if(!f) return '';
+  const style = G.opts.goneStyle;
+  const solid = gone && f.solid && style !== 'cross';
+  const cross = gone && (!f.solid || style === 'cross');
+  return `<g transform="translate(${cx} ${cy}) scale(${s})" ${G_ATTR}${located ? ' opacity=".5"' : ''}>${iconBody(id, solid)}${cross ? XMARK : ''}</g>`;
+}
+function iconOnly(id){ return `<g ${G_ATTR}>${iconBody(id,false)}</g>`; }
+const DROP = 'M0,-9 C5,-3 7,1 7,4 A7,7 0 0 1 -7,4 C-7,1 -5,-3 0,-9 Z';
+
+function wallSVG(type, x1, y1, x2, y2, w){
+  const L = (stroke, width, extra='') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" ${extra}/>`;
+  switch(type){
+    case 'w': return L(INK, w, 'stroke-linecap="round"');
+    case 'g': return L('#a8741a', w, 'stroke-linecap="round"') + L('#fbf5e6', w*.32, `stroke-dasharray="${w*.35} ${w*.55}"`);
+    case 'p': return L(INK, w*.4, 'stroke-linecap="round"') + L(INK, w, `stroke-dasharray="${w*.28} ${w*.5}"`);
+    case 'd': return L('#6b4fa0', w*.75, `stroke-dasharray="${w*.55} ${w*.45}"`);
+  }
+  return '';
+}
+
+/* ---------- storage ---------- */
+let store = loadStore();
+let G = null;
+let undoStack = [], redoStack = [];
+let ui = Object.assign({collapsed:false, wallType:'w', tipped:false}, safeParse(localStorage.getItem(LS_UI)) || {});
+function safeParse(s){ try{ return JSON.parse(s); }catch(e){ return null; } }
+function loadStore(){ const s = safeParse(localStorage.getItem(LS)); return (s && s.games) ? s : {cur:null, games:{}}; }
+function save(){ if(G) G.updated = Date.now(); try{ localStorage.setItem(LS, JSON.stringify(store)); }catch(e){ toast('Could not save (storage full?)'); } }
+function saveUI(){ localStorage.setItem(LS_UI, JSON.stringify(ui)); }
+function mkLevel(name){ return {name, cells:{}, h:{}, v:{}}; }
+function newGame(from){
+  const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  const d = new Date();
+  const g = {
+    id, created:Date.now(), updated:Date.now(),
+    name: 'Game ' + d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ', ' + d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}),
+    rows: from ? from.rows : 6, cols: 6,
+    mods: from ? {...from.mods} : {ap:false, challenges:false, terrain:false, weird:false, bosses:false, multi:false},
+    opts: from ? {...from.opts} : {autoKnown:true, goneStyle:'shade'},
+    levels: [mkLevel('Level 1')],
+    token: null, sel: {l:0, r:0, c:0},
+    notes: Array.from({length:6}, () => ({t:'', v:''})),
+    score: {treasure:'', monsters:'', exit:'', other:''},
+  };
+  if(g.mods.multi) g.levels.push(mkLevel('Level 2'));
+  store.games[id] = g; store.cur = id;
+  return g;
+}
+function openGame(id){
+  G = store.games[id]; store.cur = id; undoStack = []; redoStack = [];
+  if(G.sel.l >= G.levels.length) G.sel.l = 0;
+  save(); renderAll();
+}
+
+/* ---------- model helpers ---------- */
+const key = (r,c) => r + ',' + c;
+const lvl = (l = G.sel.l) => G.levels[l];
+function getCell(l, r, c){ return lvl(l).cells[key(r,c)]; }
+function ensureCell(l, r, c){ const L = lvl(l), k = key(r,c); return L.cells[k] || (L.cells[k] = {}); }
+function selCell(){ return getCell(G.sel.l, G.sel.r, G.sel.c); }
+function edgeRef(r, c, dir){
+  switch(dir){
+    case 'N': return r === 0 ? null : {m:'h', k:key(r-1,c)};
+    case 'S': return r === G.rows-1 ? null : {m:'h', k:key(r,c)};
+    case 'W': return c === 0 ? null : {m:'v', k:key(r,c-1)};
+    case 'E': return c === G.cols-1 ? null : {m:'v', k:key(r,c)};
+  }
+}
+function getWall(l, r, c, dir){ const e = edgeRef(r,c,dir); return e ? (lvl(l)[e.m][e.k] || '') : 'outer'; }
+function setWall(l, r, c, dir, val){ const e = edgeRef(r,c,dir); if(!e) return; if(val) lvl(l)[e.m][e.k] = val; else delete lvl(l)[e.m][e.k]; }
+function prune(c){ if(!c) return; for(const k of Object.keys(c)) if(c[k] === '' || c[k] === false || c[k] == null) delete c[k]; }
+function pruneSel(){ const c = selCell(); if(c){ prune(c); if(!Object.keys(c).length) delete lvl().cells[key(G.sel.r,G.sel.c)]; } }
+
+function snap(){ undoStack.push(JSON.stringify(G)); if(undoStack.length > 300) undoStack.shift(); redoStack = []; }
+function mutate(fn){ snap(); fn(); pruneSel(); save(); renderAll(); }
+function swapState(from, to){
+  if(!from.length) return;
+  to.push(JSON.stringify(G));
+  G = JSON.parse(from.pop()); store.games[G.id] = G;
+  save(); renderAll(); if(!$('#sheet').hidden) renderSheet();
+}
+
+/* ---------- rendering: map ---------- */
+function cellSVG(l, r, c, x, y){
+  const cell = getCell(l, r, c) || {};
+  const known = !!cell.k;
+  let s = `<rect x="${x}" y="${y}" width="100" height="100" fill="${known ? '#fffaf0' : '#e4d7bd'}"/>`;
+  s += `<text x="${x+6}" y="${y+17}" font-size="14" font-weight="700" fill="${known ? INK : '#9c8468'}">${LETTERS[r]}${c+1}</text>`;
+  s += known
+    ? `<circle cx="${x+50}" cy="${y+52}" r="28" fill="none" stroke="${INK}" stroke-width="3.5"/>`
+    : `<circle cx="${x+50}" cy="${y+52}" r="28" fill="none" stroke="${FAINT}" stroke-width="2" stroke-dasharray="5 5"/>`;
+  if(cell.t !== undefined && cell.t !== '' && cell.t !== null){
+    s += `<g transform="translate(${x+86} ${y+17}) scale(1.75)"><path d="${DROP}" fill="${X_INK}"/></g>`;
+    s += `<text x="${x+86}" y="${y+26}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${esc(cell.t)}</text>`;
+  } else {
+    s += `<g transform="translate(${x+88} ${y+14})"><path d="${DROP}" fill="none" stroke="#c9b08a" stroke-width="1.5"/></g>`;
+  }
+  if(cell.f) s += featureSVG(cell.f, x+50, y+52, 0.8, !!cell.g, !known);
+  if(cell.l) s += `<text x="${x+50}" y="${y+95}" text-anchor="middle" font-size="14" font-weight="800" fill="${ACC}">${esc(cell.l)}</text>`;
+  if(cell.s) s += `<circle cx="${x+88}" cy="${y+88}" r="6" fill="${INK}"/>`;
+  return s;
+}
+function tokenSVG(x, y, scale = 1.25){
+  return `<rect x="${x+2.5}" y="${y+2.5}" width="95" height="95" fill="none" stroke="${TOK}" stroke-width="3.5" rx="4"/>` +
+    `<g transform="translate(${x+17} ${y+82}) scale(${scale})" fill="${TOK}" stroke="#fff" stroke-width="2.2">` +
+    `<path d="M-10,10 Q-10,-2 0,-2 Q10,-2 10,10 Z"/><circle cx="0" cy="-7" r="6.5"/></g>`;
+}
+function renderMap(){
+  const l = G.sel.l, L = lvl(l), R = G.rows, C = G.cols;
+  const W = ML + C*100 + 8, H = MT + R*100 + 8;
+  const svg = $('#map');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let s = `<rect x="0" y="0" width="${W}" height="${H}" fill="#f4ead3" rx="10"/>`;
+  for(let c = 0; c < C; c++) s += `<text x="${ML+c*100+50}" y="${MT-7}" text-anchor="middle" font-size="24" font-weight="800" fill="${INK}" font-family="Georgia,serif">${c+1}</text>`;
+  for(let r = 0; r < R; r++) s += `<text x="${ML/2}" y="${MT+r*100+59}" text-anchor="middle" font-size="24" font-weight="800" fill="${INK}" font-family="Georgia,serif">${LETTERS[r]}</text>`;
+  for(let r = 0; r < R; r++) for(let c = 0; c < C; c++) s += cellSVG(l, r, c, ML+c*100, MT+r*100);
+  // thin grid lines
+  for(let r = 1; r < R; r++) s += `<line x1="${ML}" y1="${MT+r*100}" x2="${ML+C*100}" y2="${MT+r*100}" stroke="#cdb58f" stroke-width="1.5"/>`;
+  for(let c = 1; c < C; c++) s += `<line x1="${ML+c*100}" y1="${MT}" x2="${ML+c*100}" y2="${MT+R*100}" stroke="#cdb58f" stroke-width="1.5"/>`;
+  // walls
+  for(const [k, t] of Object.entries(L.h)){ const [r,c] = k.split(',').map(Number); if(r >= R-1) continue; const y = MT+(r+1)*100; s += wallSVG(t, ML+c*100, y, ML+c*100+100, y, 10); }
+  for(const [k, t] of Object.entries(L.v)){ const [r,c] = k.split(',').map(Number); if(r >= R) continue; const x = ML+(c+1)*100; s += wallSVG(t, x, MT+r*100, x, MT+r*100+100, 10); }
+  s += `<rect x="${ML}" y="${MT}" width="${C*100}" height="${R*100}" fill="none" stroke="${INK}" stroke-width="10" rx="3"/>`;
+  if(G.token && G.token.l === l) s += tokenSVG(ML+G.token.c*100, MT+G.token.r*100);
+  s += `<rect x="${ML+G.sel.c*100+1}" y="${MT+G.sel.r*100+1}" width="98" height="98" fill="none" stroke="${ACC}" stroke-width="7" rx="5"/>`;
+  for(let r = 0; r < R; r++) for(let c = 0; c < C; c++) s += `<rect data-r="${r}" data-c="${c}" x="${ML+c*100}" y="${MT+r*100}" width="100" height="100" fill="transparent"/>`;
+  svg.innerHTML = s;
+}
+
+/* ---------- rendering: zoomed square ---------- */
+function renderZoom(){
+  const {l, r, c} = G.sel, x = 25, y = 25;
+  let s = `<rect width="150" height="150" fill="#f4ead3" rx="10"/>`;
+  s += cellSVG(l, r, c, x, y);
+  if(G.token && G.token.l === l && G.token.r === r && G.token.c === c) s += tokenSVG(x, y, 1.1);
+  const seg = {N:[x,y,x+100,y], S:[x,y+100,x+100,y+100], W:[x,y,x,y+100], E:[x+100,y,x+100,y+100]};
+  for(const d of ['N','E','S','W']){
+    const t = getWall(l, r, c, d), [x1,y1,x2,y2] = seg[d];
+    if(t === 'outer') s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#a48a6c" stroke-width="10" stroke-linecap="round"/>`;
+    else if(t) s += wallSVG(t, x1, y1, x2, y2, 12);
+    else s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${FAINT}" stroke-width="2" stroke-dasharray="6 6"/>`;
+  }
+  const hz = {
+    N:'0,0 150,0 105,45 45,45', E:'150,0 150,150 105,105 105,45',
+    S:'0,150 150,150 105,105 45,105', W:'0,0 0,150 45,105 45,45',
+  };
+  for(const d of ['N','E','S','W']) if(getWall(l, r, c, d) !== 'outer') s += `<polygon class="hz" data-dir="${d}" points="${hz[d]}"/>`;
+  s += `<polygon class="hz" data-dir="K" points="45,45 105,45 105,105 45,105"/>`;
+  $('#zoom').innerHTML = s;
+}
+
+/* ---------- rendering: panel ---------- */
+let featSig = '';
+function renderPanel(){
+  const {l, r, c} = G.sel;
+  const cell = selCell() || {};
+  const here = G.token && G.token.l === l && G.token.r === r && G.token.c === c;
+  $('#panel').classList.toggle('collapsed', !!ui.collapsed);
+  $('#btnCollapse').textContent = ui.collapsed ? '▴' : '▾';
+  $('#selName').textContent = LETTERS[r] + (c+1);
+  const bits = [cell.k ? 'Known' : 'Unknown'];
+  if(cell.f) bits.push(FMAP[cell.f] ? FMAP[cell.f].label + (cell.g ? ' (' + (FMAP[cell.f].gone || 'gone').toLowerCase() + ')' : '') : '');
+  if(here) bits.push('you are here');
+  if(G.mods.multi) bits.unshift(lvl().name);
+  $('#selStatus').textContent = bits.filter(Boolean).join(' · ');
+
+  $('#tgKnown').classList.toggle('on', !!cell.k);
+  const f = cell.f && FMAP[cell.f];
+  $('#goneLbl').textContent = f && f.gone ? f.gone : 'Defeated';
+  $('#tgGone').disabled = !(f && f.gone);
+  $('#tgGone').classList.toggle('on', !!cell.g && !!(f && f.gone));
+  $('#tgScr').style.display = G.mods.ap ? '' : 'none';
+  $('#tgScr').classList.toggle('on', !!cell.s);
+  if(document.activeElement !== $('#tVal')) $('#tVal').value = (cell.t ?? '');
+  if(document.activeElement !== $('#lbl')) $('#lbl').value = cell.l || '';
+  $('#btnMove').disabled = !!here;
+  $('#btnMove').textContent = here ? 'You are here' : 'Move here';
+
+  // wall types
+  const wt = $('#wallTypes');
+  if(G.mods.weird){
+    wt.style.display = '';
+    wt.innerHTML = '<span class="muted" style="align-self:center;flex:0 0 auto">Edge:</span>' + WALLS.map(w =>
+      `<button data-w="${w.id}" class="${ui.wallType === w.id ? 'on' : ''}"><svg viewBox="0 0 44 20">${wallSVG(w.id, 4, 10, 40, 10, 9)}</svg>${w.label}</button>`).join('');
+  } else { wt.style.display = 'none'; wt.innerHTML = ''; }
+
+  // features
+  const list = FEAT.filter(x => !x.mod || G.mods[x.mod]);
+  const sig = list.map(x => x.id).join();
+  const bar = $('#features');
+  if(sig !== featSig){
+    featSig = sig;
+    bar.innerHTML = list.map(x => `<button class="fbtn" data-f="${x.id}"><svg viewBox="-26 -28 52 54">${iconOnly(x.id)}</svg><span>${x.label}</span></button>`).join('');
+  }
+  bar.querySelectorAll('.fbtn').forEach(b => b.classList.toggle('on', cell.f === b.dataset.f));
+}
+function renderHeader(){
+  $('#title').textContent = G.name;
+  const tabs = $('#levelTabs');
+  tabs.innerHTML = G.mods.multi ? G.levels.map((L, i) => `<button data-l="${i}" class="${i === G.sel.l ? 'on' : ''}">${esc(L.name)}</button>`).join('') : '';
+  $('#btnUndo').disabled = !undoStack.length;
+  $('#btnRedo').disabled = !redoStack.length;
+}
+function renderAll(){ renderHeader(); renderMap(); renderZoom(); renderPanel(); }
+
+/* ---------- interactions: map & panel ---------- */
+function select(r, c){ G.sel.r = r; G.sel.c = c; save(); renderMap(); renderZoom(); renderPanel(); }
+$('#map').addEventListener('click', e => {
+  const t = e.target.closest('[data-r]'); if(!t) return;
+  select(+t.dataset.r, +t.dataset.c);
+});
+$('#zoom').addEventListener('click', e => {
+  const t = e.target.closest('[data-dir]'); if(!t) return;
+  const d = t.dataset.dir, {l, r, c} = G.sel;
+  if(d === 'K'){ mutate(() => { const cell = ensureCell(l, r, c); cell.k = !cell.k; }); return; }
+  const type = G.mods.weird ? ui.wallType : 'w';
+  const cur = getWall(l, r, c, d);
+  mutate(() => setWall(l, r, c, d, cur === type ? '' : type));
+});
+$('#tgKnown').onclick = () => mutate(() => { const cell = ensureCell(G.sel.l, G.sel.r, G.sel.c); cell.k = !cell.k; });
+$('#tgGone').onclick = () => mutate(() => { const cell = ensureCell(G.sel.l, G.sel.r, G.sel.c); cell.g = !cell.g; });
+$('#tgScr').onclick = () => mutate(() => { const cell = ensureCell(G.sel.l, G.sel.r, G.sel.c); cell.s = !cell.s; });
+$('#features').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if(!b) return;
+  const id = b.dataset.f;
+  mutate(() => { const cell = ensureCell(G.sel.l, G.sel.r, G.sel.c); if(cell.f === id){ delete cell.f; delete cell.g; } else { cell.f = id; delete cell.g; } });
+});
+$('#wallTypes').addEventListener('click', e => {
+  const b = e.target.closest('[data-w]'); if(!b) return;
+  ui.wallType = b.dataset.w; saveUI(); renderPanel();
+});
+function stepTarget(delta){
+  mutate(() => {
+    const cell = ensureCell(G.sel.l, G.sel.r, G.sel.c);
+    const cur = parseInt(cell.t, 10);
+    if(isNaN(cur)){ if(delta > 0) cell.t = 1; return; }
+    const n = cur + delta;
+    if(n < 0) delete cell.t; else cell.t = n;
+  });
+}
+$('#tMinus').onclick = () => stepTarget(-1);
+$('#tPlus').onclick = () => stepTarget(1);
+// live text inputs: one undo snapshot per focus
+let focusSnapped = false;
+for(const id of ['#tVal', '#lbl']){
+  const el = $(id);
+  el.addEventListener('focus', () => { focusSnapped = false; });
+  el.addEventListener('input', () => {
+    if(!focusSnapped){ snap(); focusSnapped = true; }
+    const cell = ensureCell(G.sel.l, G.sel.r, G.sel.c);
+    if(id === '#tVal'){ const v = el.value.replace(/[^0-9]/g, ''); if(v !== el.value) el.value = v; cell.t = v === '' ? '' : parseInt(v, 10); }
+    else cell.l = el.value;
+    pruneSel(); save(); renderMap(); renderZoom(); renderHeader();
+  });
+  el.addEventListener('keydown', e => { if(e.key === 'Enter') el.blur(); });
+}
+$('#btnMove').onclick = () => mutate(() => {
+  G.token = {l:G.sel.l, r:G.sel.r, c:G.sel.c};
+  if(G.opts.autoKnown) ensureCell(G.sel.l, G.sel.r, G.sel.c).k = true;
+});
+$('#btnClear').onclick = () => {
+  const cell = selCell(); if(!cell){ toast('Square is already empty'); return; }
+  mutate(() => { delete lvl().cells[key(G.sel.r, G.sel.c)]; });
+  toast('Square cleared (walls kept). Undo with ↶');
+};
+$('#btnCollapse').onclick = () => { ui.collapsed = !ui.collapsed; saveUI(); renderPanel(); };
+$('#btnUndo').onclick = () => swapState(undoStack, redoStack);
+$('#btnRedo').onclick = () => swapState(redoStack, undoStack);
+$('#levelTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-l]'); if(!b) return;
+  G.sel.l = +b.dataset.l; save(); renderAll();
+});
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === 'z'){ e.preventDefault(); e.shiftKey ? swapState(redoStack, undoStack) : swapState(undoStack, redoStack); return; }
+  if((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === 'y'){ e.preventDefault(); swapState(redoStack, undoStack); return; }
+  if(typing || !$('#sheet').hidden) return;
+  const mv = {ArrowUp:[-1,0], ArrowDown:[1,0], ArrowLeft:[0,-1], ArrowRight:[0,1]}[e.key];
+  if(mv){ e.preventDefault(); select(Math.min(G.rows-1, Math.max(0, G.sel.r+mv[0])), Math.min(G.cols-1, Math.max(0, G.sel.c+mv[1]))); }
+  else if(e.key === 'Enter'){ $('#btnMove').click(); }
+  else if(e.key.toLowerCase() === 'k'){ $('#tgKnown').click(); }
+});
+
+/* ---------- overlay sheet ---------- */
+let sheetTab = 'score';
+function openSheet(tab){ sheetTab = tab || sheetTab; $('#sheet').hidden = false; renderSheet(); }
+function closeSheet(){ $('#sheet').hidden = true; renderAll(); }
+$('#btnMenu').onclick = () => openSheet();
+$('#title').onclick = () => openSheet('games');
+$('#sheetClose').onclick = closeSheet;
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if(b){ sheetTab = b.dataset.tab; renderSheet(); } });
+
+function mapCounts(){
+  const n = {chest:0, monster:0, trap:0, challenge:0};
+  for(const L of G.levels) for(const cell of Object.values(L.cells)) if(cell.g){
+    if(cell.f === 'chest') n.chest++; else if(cell.f === 'monster' || cell.f === 'boss') n.monster++;
+    else if(cell.f === 'trap') n.trap++; else if(cell.f === 'challenge') n.challenge++;
+  }
+  return n;
+}
+function num(v){ const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function scoreTotal(){ const s = G.score; return num(s.treasure) + num(s.monsters) + num(s.exit) + num(s.other); }
+function notesTotal(){ return G.notes.reduce((a, n) => a + num(n.v), 0); }
+
+function renderSheet(){
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === sheetTab));
+  const body = $('#sheetBody');
+  if(sheetTab === 'score'){
+    const n = mapCounts();
+    body.innerHTML = `
+      <div class="card"><h3>From your map</h3>
+        <p>Chests opened: <b>${n.chest}</b> · Monsters defeated: <b>${n.monster}</b> · Traps disarmed: <b>${n.trap}</b>${G.mods.challenges ? ` · Challenges done: <b>${n.challenge}</b>` : ''}</p>
+        <p class="muted">Counted from the symbols you shaded or crossed out. This is a reminder only; nothing here is checked against the rules.</p></div>
+      <div class="card"><h3>Score chart</h3>
+        ${[['treasure','Treasure collection'],['monsters','Defeated monsters'],['exit','Exiting'],['other','Other scoring']].map(([k, lab]) =>
+          `<div class="row"><label for="sc_${k}">${lab}</label><input id="sc_${k}" class="num" type="number" inputmode="numeric" data-score="${k}" value="${esc(G.score[k])}"></div>`).join('')}
+        <div class="row"><label><b>Total score</b></label><span class="total" id="scTotal">${scoreTotal()}</span></div></div>
+      <div class="card"><h3>Notes</h3>
+        ${G.notes.map((nt, i) => `<div class="row"><input class="grow" type="text" placeholder="Note ${i+1}" data-note="${i}" data-k="t" value="${esc(nt.t)}"><input class="num" type="number" inputmode="numeric" placeholder="VP" data-note="${i}" data-k="v" value="${esc(nt.v)}"></div>`).join('')}
+        <p class="muted">VP in notes: <b id="ntTotal">${notesTotal()}</b></p></div>`;
+  } else if(sheetTab === 'games'){
+    const games = Object.values(store.games).sort((a, b) => b.updated - a.updated);
+    body.innerHTML = `
+      <div class="card"><h3>Saved sheets</h3>
+        ${games.map(g => `<div class="game ${g.id === G.id ? 'cur' : ''}">
+          <div class="info"><div class="nm">${esc(g.name)}</div><div class="muted">${g.cols}×${g.rows}${g.mods.multi ? ' · 2 levels' : ''} · ${new Date(g.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div></div>
+          ${g.id === G.id ? '' : `<button class="btn" data-open="${g.id}">Open</button>`}
+          <button class="btn danger" data-del="${g.id}" aria-label="Delete">🗑</button></div>`).join('')}
+      </div>
+      <div class="card"><h3>New sheet</h3>
+        <p class="muted">Starts a blank sheet with the same size and content as this one. You can change them under Setup.</p>
+        <div class="btns"><button class="btn dark" id="newSheet">+ New sheet</button></div></div>
+      <div class="card"><h3>Backup</h3>
+        <p class="muted">Sheets are saved automatically in this browser on this device. Export one to keep a copy or move it to another device.</p>
+        <div class="btns"><button class="btn" id="exportG">Export this sheet</button><button class="btn" id="importG">Import a sheet</button></div></div>`;
+  } else if(sheetTab === 'setup'){
+    let lastGroup = '';
+    body.innerHTML = `
+      <div class="card"><h3>This sheet</h3>
+        <div class="row"><input class="grow" type="text" id="gName" value="${esc(G.name)}" aria-label="Sheet name"></div>
+        <div class="chk"><input type="radio" name="sz" value="6" id="sz6" ${G.rows === 6 ? 'checked' : ''}><label for="sz6"><b>Standard pad, 6 × 6</b><span class="muted">Rows A–F</span></label></div>
+        <div class="chk"><input type="radio" name="sz" value="8" id="sz8" ${G.rows === 8 ? 'checked' : ''}><label for="sz8"><b>Larger pad, 6 × 8</b><span class="muted">Rows A–H (Bigger Dungeons)</span></label></div></div>
+      <div class="card"><h3>Content in play</h3>
+        <p class="muted">This only changes which symbols appear in the toolbar. No rules are enforced.</p>
+        ${MODS.map(m => { const head = m.group !== lastGroup ? `<p style="margin:10px 0 0"><b>${m.group}</b></p>` : ''; lastGroup = m.group;
+          return head + `<div class="chk"><input type="checkbox" id="m_${m.id}" data-mod="${m.id}" ${G.mods[m.id] ? 'checked' : ''}><label for="m_${m.id}"><b>${m.label}</b><span class="muted">${m.desc}</span></label></div>`; }).join('')}
+        ${G.mods.multi ? `<div class="row"><label>Level names</label></div>${G.levels.map((L, i) => `<div class="row"><input class="grow" type="text" data-lname="${i}" value="${esc(L.name)}"></div>`).join('')}<p class="muted">Rename them Upper and Lower once you know which is which.</p>` : ''}
+      </div>
+      <div class="card"><h3>Options</h3>
+        <div class="chk"><input type="checkbox" id="oAuto" ${G.opts.autoKnown ? 'checked' : ''}><label for="oAuto"><b>Mark Known when I move in</b><span class="muted">Moving your token into a square draws its Known circle.</span></label></div>
+        <div class="chk"><input type="radio" name="gs" value="shade" id="gsS" ${G.opts.goneStyle !== 'cross' ? 'checked' : ''}><label for="gsS"><b>Shade in symbols when they’re gone</b><span class="muted">Like the paper pad. Other symbols get an X.</span></label></div>
+        <div class="chk"><input type="radio" name="gs" value="cross" id="gsC" ${G.opts.goneStyle === 'cross' ? 'checked' : ''}><label for="gsC"><b>Cross out symbols when they’re gone</b></label></div></div>
+      <div class="card"><h3>Reset</h3>
+        <p class="muted">Wipes every mark, wall and the token from this sheet. Notes and score are kept.</p>
+        <div class="btns"><button class="btn danger" id="wipeMap">Clear the whole map</button></div></div>`;
+  } else {
+    const leg = FEAT.map(f => `<div><svg viewBox="-26 -28 52 54">${iconOnly(f.id)}</svg>${f.label}</div>`).join('');
+    const legW = WALLS.map(w => `<div><svg viewBox="0 0 44 44">${wallSVG(w.id, 6, 22, 38, 22, 9)}</svg>${w.label}</div>`).join('');
+    body.innerHTML = `
+      <div class="card help"><h3>How to use</h3><ul>
+        <li><b>Tap a square</b> on the map to select it. It’s shown large in the editor below.</li>
+        <li>In the large square, <b>tap an edge</b> to draw or erase a wall, and <b>tap the middle</b> to switch Known on or off. Outer walls are already drawn.</li>
+        <li>Pick a <b>symbol</b> from the toolbar. Tap it again to remove it. A symbol in an Unknown square is drawn faded, which is how you show something you’ve <i>located</i> but not seen.</li>
+        <li><b>Defeated / Disarmed / Opened</b> shades in (or crosses out) the symbol.</li>
+        <li><b>Target</b> is the number in the droplet, for wounded monsters. <b>Note</b> is for hazard initials (e.g. HB) or anything else.</li>
+        <li><b>Move here</b> moves your token to the selected square. Draw the square before you move in!</li>
+        <li><b>↶ / ↷</b> undo and redo. Everything saves automatically.</li>
+        <li>☰ opens Score & Notes, your saved sheets, Setup (pad size and content in play) and this help.</li>
+        <li>On a keyboard, the arrow keys select, Enter moves your token, K toggles Known and Ctrl+Z undoes.</li></ul></div>
+      <div class="card"><h3>Symbols</h3><div class="legend">${leg}</div></div>
+      <div class="card"><h3>Edges</h3><div class="legend">${legW}</div></div>
+      <div class="card"><p class="muted">An unofficial note-taking companion for the Lairs board game. Not affiliated with the publisher.</p></div>`;
+  }
+}
+
+// sheet input handling (delegated)
+let sheetSnapped = false;
+$('#sheetBody').addEventListener('focusin', () => { sheetSnapped = false; });
+$('#sheetBody').addEventListener('input', e => {
+  const t = e.target;
+  const live = t.dataset.score !== undefined || t.dataset.note !== undefined || t.id === 'gName' || t.dataset.lname !== undefined;
+  if(!live) return;
+  if(!sheetSnapped){ snap(); sheetSnapped = true; }
+  if(t.dataset.score !== undefined){ G.score[t.dataset.score] = t.value; $('#scTotal').textContent = scoreTotal(); }
+  else if(t.dataset.note !== undefined){ G.notes[+t.dataset.note][t.dataset.k] = t.value; $('#ntTotal').textContent = notesTotal(); }
+  else if(t.id === 'gName'){ G.name = t.value || 'Untitled'; }
+  else if(t.dataset.lname !== undefined){ G.levels[+t.dataset.lname].name = t.value || ('Level ' + (+t.dataset.lname + 1)); }
+  save(); renderHeader();
+});
+$('#sheetBody').addEventListener('change', e => {
+  const t = e.target;
+  if(t.name === 'sz'){
+    const rows = +t.value;
+    if(rows < G.rows){
+      const lost = G.levels.some(L => Object.keys(L.cells).some(k => +k.split(',')[0] >= rows) || Object.keys(L.h).some(k => +k.split(',')[0] >= rows-1) || Object.keys(L.v).some(k => +k.split(',')[0] >= rows));
+      if(lost && !confirm('Rows G and H have marks on them. Switching to 6 × 6 will delete those marks. Continue?')){ renderSheet(); return; }
+    }
+    mutate(() => {
+      G.rows = rows;
+      for(const L of G.levels){
+        for(const k of Object.keys(L.cells)) if(+k.split(',')[0] >= rows) delete L.cells[k];
+        for(const k of Object.keys(L.h)) if(+k.split(',')[0] >= rows-1) delete L.h[k];
+        for(const k of Object.keys(L.v)) if(+k.split(',')[0] >= rows) delete L.v[k];
+      }
+      if(G.sel.r >= rows) G.sel.r = rows-1;
+      if(G.token && G.token.r >= rows) G.token = null;
+    });
+    renderSheet();
+  } else if(t.dataset.mod){
+    const m = t.dataset.mod, on = t.checked;
+    if(m === 'multi' && !on && G.levels[1]){
+      const L2 = G.levels[1];
+      if((Object.keys(L2.cells).length || Object.keys(L2.h).length || Object.keys(L2.v).length) && !confirm(`Turning off Multiplayer deletes the map on "${L2.name}". Continue?`)){ t.checked = true; return; }
+    }
+    mutate(() => {
+      G.mods[m] = on;
+      if(m === 'multi'){
+        if(on && G.levels.length < 2) G.levels.push(mkLevel('Level 2'));
+        if(!on){ G.levels.length = 1; G.sel.l = 0; if(G.token && G.token.l > 0) G.token = null; }
+      }
+    });
+    renderSheet();
+  } else if(t.id === 'oAuto'){ mutate(() => { G.opts.autoKnown = t.checked; }); }
+  else if(t.name === 'gs'){ mutate(() => { G.opts.goneStyle = t.value; }); }
+});
+$('#sheetBody').addEventListener('click', e => {
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.open){ openGame(t.dataset.open); renderSheet(); }
+  else if(t.dataset.del){
+    const g = store.games[t.dataset.del];
+    if(!confirm(`Delete "${g.name}"? This cannot be undone.`)) return;
+    delete store.games[g.id];
+    if(g.id === G.id){ const rest = Object.values(store.games).sort((a, b) => b.updated - a.updated); if(rest.length) openGame(rest[0].id); else { G = newGame(G); openGame(G.id); } }
+    else save();
+    renderSheet();
+  }
+  else if(t.id === 'newSheet'){ G = newGame(G); openGame(G.id); sheetTab = 'setup'; renderSheet(); toast('New blank sheet started'); }
+  else if(t.id === 'exportG'){
+    const blob = new Blob([JSON.stringify(G, null, 1)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'lairs-' + G.name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  else if(t.id === 'importG'){ $('#importFile').click(); }
+  else if(t.id === 'wipeMap'){
+    if(!confirm('Clear every mark, wall and the token from this sheet?')) return;
+    mutate(() => { G.levels = G.levels.map(L => mkLevel(L.name)); G.token = null; });
+    toast('Map cleared. Undo with ↶'); closeSheet();
+  }
+});
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if(!file) return;
+  try{
+    const g = JSON.parse(await file.text());
+    if(!g || !Array.isArray(g.levels) || !g.rows) throw new Error('bad');
+    g.id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    g.name = (g.name || 'Imported') + ' (imported)';
+    g.mods = Object.assign({ap:false, challenges:false, terrain:false, weird:false, bosses:false, multi:false}, g.mods);
+    g.opts = Object.assign({autoKnown:true, goneStyle:'shade'}, g.opts);
+    g.sel = g.sel || {l:0, r:0, c:0}; g.notes = g.notes || Array.from({length:6}, () => ({t:'', v:''}));
+    g.score = g.score || {treasure:'', monsters:'', exit:'', other:''}; g.cols = 6;
+    store.games[g.id] = g; openGame(g.id); renderSheet(); toast('Sheet imported');
+  }catch(err){ toast('That file is not a Lairs pad sheet'); }
+});
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg, ms = 2600){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, ms); }
+$('#toast').onclick = () => $('#toast').hidden = true;
+
+/* ---------- boot ---------- */
+if(store.cur && store.games[store.cur]) G = store.games[store.cur];
+else { const any = Object.values(store.games)[0]; G = any || newGame(); store.cur = G.id; }
+save(); renderAll();
+if(!ui.tipped){ ui.tipped = true; saveUI(); toast('Tap a square to select it, then edit it below. ☰ → Help for more.', 6000); }
+})();
+</script>
+</body>
+</html>
